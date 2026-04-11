@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: paysync
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: paysync
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./schema.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U paysync"]
+      interval: 5s
+      timeout: 5s
+      retries: 5

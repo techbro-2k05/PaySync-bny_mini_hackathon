@@ -1,0 +1,14 @@
+# Binaries
+paysync
+
+# Output artifacts
+output/
+
+# Environment
+.env
+
+# Vendor (use go mod download)
+vendor/
+
+# OS
+.DS_Store
