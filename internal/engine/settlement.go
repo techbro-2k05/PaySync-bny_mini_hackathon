@@ -163,6 +163,31 @@ func ExecuteSettlement(
 	processWindow("W2", w2)
 	processWindow("W3", w3)
 
+	// --- RETRY PHASE ---
+	// Fetch directly from our log outputs.
+	var retries []db.MatchedTransaction
+	for _, l := range logs {
+		if l.Status == "FAILED_SETTLEMENT" && l.Window != "RETRY" {
+			tx, exists := matchByID[l.MatchID]
+			if exists {
+				retries = append(retries, tx)
+			}
+		}
+	}
+
+	order := 1
+	for _, tx := range retries {
+		settle(&tx, "RETRY", order, balances, statusMap, &logs)
+		order++
+	}
+
+	snap := make(map[string]float64)
+	for k, v := range balances {
+		snap[k] = v
+	}
+	balanceSnapshots["RETRY"] = snap
+	// -------------------
+
 	// Append circular-only ICN refs that were never matched (no match_id)
 	for icnRef := range dag.CircularSet {
 		if _, matched := icnToMatchID[icnRef]; !matched {

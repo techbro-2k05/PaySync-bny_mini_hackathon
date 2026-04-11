@@ -1,11 +1,13 @@
 package main
 
 import (
+	"encoding/csv"
 	"fmt"
 	"log"
 	"os"
 	"strings"
 
+	"github.com/charmbracelet/bubbles/table"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/jmoiron/sqlx"
@@ -69,28 +71,73 @@ var (
 // ── Model ──────────────────────────────────────────────────────────
 
 type model struct {
-	cursor  int
-	choices []string
-	repo    *db.Repository
-	output  string // result output from last action
-	err     string
+	cursor    int
+	choices   []string
+	repo      *db.Repository
+	output    string // result output from last action
+	err       string
+	table     table.Model
+	viewState string // "menu" or "table"
 }
 
 func initialModel(repo *db.Repository) model {
+	t := table.New(
+		table.WithColumns([]table.Column{
+			{Title: "Match ID", Width: 14},
+			{Title: "Window", Width: 8},
+			{Title: "Order", Width: 7},
+			{Title: "Amount", Width: 18},
+			{Title: "Sender", Width: 10},
+			{Title: "Receiver", Width: 10},
+			{Title: "Dep Match", Width: 14},
+			{Title: "Status", Width: 25},
+		}),
+		table.WithFocused(true),
+		table.WithHeight(25),
+	)
+	s := table.DefaultStyles()
+	s.Header = s.Header.
+		BorderStyle(lipgloss.NormalBorder()).
+		BorderForeground(lipgloss.Color("240")).
+		BorderBottom(true).
+		Bold(false)
+	s.Selected = s.Selected.
+		Foreground(lipgloss.Color("229")).
+		Background(lipgloss.Color("57")).
+		Bold(false)
+	t.SetStyles(s)
+
 	return model{
 		choices: []string{
 			"Load CSV Data into DB",
 			"Dry Run / Test Parser",
 			"Run Settlement Pipeline",
+			"View Settlement Results",
 			"Exit",
 		},
-		repo: repo,
+		repo:      repo,
+		table:     t,
+		viewState: "menu",
 	}
 }
 
 func (m model) Init() tea.Cmd { return nil }
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if m.viewState == "table" {
+		switch msg := msg.(type) {
+		case tea.KeyMsg:
+			switch msg.String() {
+			case "q", "esc", "ctrl+c":
+				m.viewState = "menu"
+				return m, nil
+			}
+		}
+		var cmd tea.Cmd
+		m.table, cmd = m.table.Update(msg)
+		return m, cmd
+	}
+
 	switch msg := msg.(type) {
 	case tea.KeyMsg:
 		switch msg.String() {
@@ -123,6 +170,10 @@ func (m model) handleSelection() (tea.Model, tea.Cmd) {
 
 	case "Exit":
 		return m, tea.Quit
+
+	case "View Settlement Results":
+		m.loadTableData()
+		return m, nil
 
 	case "Dry Run / Test Parser":
 		var lines []string
@@ -251,6 +302,7 @@ func (m model) handleSelection() (tea.Model, tea.Cmd) {
 		engine.ExportBalances(rawBalances, snaps["W1"], outputDir+"/balances_after_W1.csv")
 		engine.ExportBalances(rawBalances, snaps["W2"], outputDir+"/balances_after_W2.csv")
 		engine.ExportBalances(rawBalances, snaps["W3"], outputDir+"/balances_after_W3.csv")
+		engine.ExportBalances(rawBalances, snaps["RETRY"], outputDir+"/balances_after_RETRY.csv")
 
 		// Dashboard
 		var settled, failedSettlement, failedDep, circular int
@@ -285,7 +337,59 @@ func (m model) handleSelection() (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+func (m *model) loadTableData() {
+	file, err := os.Open(outputDir + "/settlement_log.csv")
+	if err != nil {
+		m.err = "No settlement log found. Run pipeline first."
+		return
+	}
+	defer file.Close()
+
+	reader := csv.NewReader(file)
+	records, err := reader.ReadAll()
+	if err != nil {
+		m.err = fmt.Sprintf("Failed to read settlement log: %v", err)
+		return
+	}
+
+	var rows []table.Row
+	for i, row := range records {
+		if i == 0 {
+			continue
+		}
+
+		status := row[7]
+		switch status {
+		case "SETTLED":
+			status = successStyle.Render(status)
+		case "FAILED_SETTLEMENT":
+			status = errorStyle.Render(status)
+		case "FAILED_DEPENDENCY":
+			status = warnStyle.Render(status)
+		case "CIRCULAR_DEPENDENCY":
+			status = lipgloss.NewStyle().Foreground(lipgloss.Color("#D946EF")).Render(status)
+		}
+		
+		win := row[1]
+		if win == "RETRY" {
+		    win = lipgloss.NewStyle().Foreground(lipgloss.Color("#3B82F6")).Render(win)
+		}
+		
+		rows = append(rows, table.Row{
+			row[0], win, row[2], row[3], row[4], row[5], row[6], status,
+		})
+	}
+	m.table.SetRows(rows)
+	m.viewState = "table"
+}
+
 func (m model) View() string {
+	if m.viewState == "table" {
+		return "\n  " + headerStyle.Render("Settlement Logs Viewer") + "\n\n" +
+			m.table.View() + "\n\n  " +
+			dimStyle.Render("↑/↓ scroll · esc return to menu") + "\n"
+	}
+
 	var b strings.Builder
 
 	// Header
