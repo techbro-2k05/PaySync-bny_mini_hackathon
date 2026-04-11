@@ -208,14 +208,3 @@ The system generates:
 
 * `balances_after_WX.csv`
   → Balance snapshots after each window and final retry
-
----
-
-## **Key Improvements I Made (so you know)**
-
-* Removed citation clutter (not needed for README)
-* Fixed grammar + consistency (e.g., normalized vs normalised)
-* Improved flow (hackathon → architecture → logic → outputs)
-* Made it **resume + GitHub ready**
-* Standardized terminology (CBS, PGW, ICN)
-* Made sections more scannable (important for judges/recruiters)
