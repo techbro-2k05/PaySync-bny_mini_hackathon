@@ -179,7 +179,7 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    Start[ICN Feeds<br/>[]ICNFeed] --> Step1[Build DAG Nodes<br/>icn_ref -> DAGNode]
+    Start["ICN Feeds<br/>[]ICNFeed"] --> Step1[Build DAG Nodes<br/>icn_ref -> DAGNode]
     Step1 --> Step2[Wire Parent/Children Pointers<br/>from depends_on]
     Step2 --> Step3[DFS Cycle Detection<br/>WHITE / GRAY / BLACK coloring]
 
