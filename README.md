@@ -74,6 +74,8 @@ This ensures:
 
 ## **Getting Started**
 
+
+
 ### **Prerequisites**
 
 * Docker and Docker Compose
@@ -106,6 +108,8 @@ go run cmd/paysync/main.go
 
 ## **Processing Logic**
 
+![Loading CSV Data into Pipeline](demo/loading_csv_into_pipeline.png)
+
 ### **1. Ingestion & Deduplication**
 
 * Load `initial_balances.csv` and all three transaction feeds
@@ -113,6 +117,7 @@ go run cmd/paysync/main.go
 
   * `sender_id`, `receiver_id`, `amount`, and `timestamp` are identical
 
+![Feed Ingestion](demo/ingestion.png)
 ---
 
 ### **2. Match Conditions**
@@ -192,6 +197,10 @@ Moving from batch to streaming systems would enable:
 ---
 
 ## **Outputs**
+![Post-DAG Pipeline Run](demo/run_after_dag.png)
+
+The batch results are also provided in the TUI as follow: 
+![Batch Settlement Result](demo/batch_result.png)
 
 The system generates:
 
