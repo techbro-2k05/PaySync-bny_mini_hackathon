@@ -179,20 +179,20 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    Start["ICN Feeds<br/>[]ICNFeed"] --> Step1[Build DAG Nodes<br/>icn_ref -> DAGNode]
-    Step1 --> Step2[Wire Parent/Children Pointers<br/>from depends_on]
-    Step2 --> Step3[DFS Cycle Detection<br/>WHITE / GRAY / BLACK coloring]
+    Start["ICN Feeds<br/>([]ICNFeed)"] --> Step1["Build DAG Nodes<br/>icn_ref -> DAGNode"]
+    Step1 --> Step2["Wire Parent/Children Pointers<br/>from depends_on"]
+    Step2 --> Step3["DFS Cycle Detection<br/>WHITE / GRAY / BLACK coloring"]
 
-    Step3 -->|Back Edge Found| Step3a[Mark Circular Set<br/>cycle members excluded]
-    Step3 -->|No Back Edge| Step3b[Node Status = VALID]
+    Step3 -->|Back Edge Found| Step3a["Mark Circular Set<br/>cycle members excluded"]
+    Step3 -->|No Back Edge| Step3b["Node Status = VALID"]
 
-    Step3a --> Step4[Kahn's Topological Sort<br/>on valid nodes]
+    Step3a --> Step4["Kahn's Topological Sort<br/>on valid nodes"]
     Step3b --> Step4
 
-    Step4 --> Step5[TopoOrder Slice<br/>execution sequence]
-    Step4 --> Step5a[CircularSet Map<br/>logged as CIRCULAR_DEPENDENCY]
+    Step4 --> Step5["TopoOrder Slice<br/>execution sequence"]
+    Step4 --> Step5a["CircularSet Map<br/>logged as CIRCULAR_DEPENDENCY"]
 
-    Step5 --> OutputDAG[DAGResult<br/>Nodes + TopoOrder + CircularSet]
+    Step5 --> OutputDAG["DAGResult<br/>Nodes + TopoOrder + CircularSet"]
     Step5a --> OutputDAG
 
     style Step3a fill:#ffebee,stroke:#b71c1c
