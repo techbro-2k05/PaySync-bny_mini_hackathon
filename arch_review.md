@@ -316,18 +316,6 @@ sequenceDiagram
     Engine->>Balances: Snapshot balances_after_RETRY.csv
 ```
 
-### 5.7 Export & Output Flow
-
-```mermaid
-flowchart LR
-    Matches[[]MatchedTransaction] --> Exp1[ExportMatches<br/>output/matched_transactions.csv]
-    Logs[[]SettlementLog] --> Exp2[ExportSettlementLog<br/>output/settlement_log.csv]
-    Snaps[Balance Snapshots] --> Exp3[ExportBalances<br/>balances_after_W1.csv<br/>balances_after_W2.csv<br/>balances_after_W3.csv<br/>balances_after_RETRY.csv]
-
-    style Exp1 fill:#e1f5fe,stroke:#01579b
-    style Exp2 fill:#e1f5fe,stroke:#01579b
-    style Exp3 fill:#e1f5fe,stroke:#01579b
-```
 
 ---
 
